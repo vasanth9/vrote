@@ -59,6 +59,17 @@ type generator struct {
 	terminated    bool
 }
 
+// GenerateSafe runs Generate and converts any unexpected internal panic into a clean error.
+func GenerateSafe(prog *ast.Program, info *checker.Info) (ir string, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			ir = ""
+			err = fmt.Errorf("internal codegen error: %v", r)
+		}
+	}()
+	return Generate(prog, info), nil
+}
+
 // Generate compiles a type-checked AST into textual LLVM IR (using opaque pointers).
 func Generate(prog *ast.Program, info *checker.Info) string {
 	g := &generator{

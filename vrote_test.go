@@ -128,7 +128,8 @@ func TestShortCircuit(t *testing.T) {
 	src := `
 fn boom(x: int) -> bool {
 	print("should not run");
-	return x / 0 == 0;
+	let zero = 0;
+	return x / zero == 0;
 }
 
 fn main() -> int {

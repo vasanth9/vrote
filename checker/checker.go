@@ -2,6 +2,7 @@ package checker
 
 import (
 	"fmt"
+	"strings"
 
 	"vrote/ast"
 	"vrote/token"
@@ -521,7 +522,7 @@ func (c *checker) checkFuncBody(fn *ast.FuncDecl) error {
 	if err != nil {
 		return err
 	}
-	if fn.ReturnType != ast.TypeVoid && !alwaysReturns(fn.Body) {
+	if fn.ReturnType != ast.TypeVoid && !c.alwaysReturns(fn.Body) {
 		return fmt.Errorf("%d:%d: function %q may reach end without returning %s", fn.Pos.Line, fn.Pos.Col, fn.Name, fn.ReturnType)
 	}
 	return nil
@@ -803,6 +804,14 @@ func (c *checker) checkStmt(s ast.Stmt) error {
 				return fmt.Errorf("%d:%d: operator %q requires int, got %s", stmt.Pos.Line, stmt.Pos.Col, stmt.Op, targetType)
 			}
 		}
+		if val, ok := constIntLiteral(stmt.Value); ok && targetType == ast.TypeInt {
+			if (stmt.Op == token.SLASH_ASSIGN || stmt.Op == token.PERCENT_ASSIGN) && val == 0 {
+				return fmt.Errorf("%d:%d: division by zero in %q assignment", stmt.Pos.Line, stmt.Pos.Col, stmt.Op)
+			}
+			if (stmt.Op == token.SHL_ASSIGN || stmt.Op == token.SHR_ASSIGN) && (val < 0 || val >= 64) {
+				return fmt.Errorf("%d:%d: shift count %d out of range (must be 0..63)", stmt.Pos.Line, stmt.Pos.Col, val)
+			}
+		}
 		return nil
 	case *ast.IfStmt:
 		condType, err := c.checkExpr(stmt.Cond)
@@ -828,8 +837,15 @@ func (c *checker) checkStmt(s ast.Stmt) error {
 			return fmt.Errorf("%d:%d: cannot match on type %s", stmt.Subject.Position().Line, stmt.Subject.Position().Col, subType)
 		}
 		seenDefault := false
+		seenInts := make(map[int64]bool)
+		seenBools := make(map[bool]bool)
+		seenStrings := make(map[string]bool)
+		seenVariants := make(map[string]bool)
 		for i := range stmt.Arms {
 			arm := &stmt.Arms[i]
+			if seenDefault && !arm.IsDefault {
+				return fmt.Errorf("%d:%d: unreachable match arm after default '_'", arm.Pos.Line, arm.Pos.Col)
+			}
 			c.pushScope()
 			if arm.IsDefault {
 				if seenDefault {
@@ -848,12 +864,17 @@ func (c *checker) checkStmt(s ast.Stmt) error {
 				vi, ok := ei.Variants[sc.Method]
 				if !ok {
 					c.popScope()
-					return fmt.Errorf("%d:%d: enum %q has no variant %q", arm.Pos.Line, arm.Pos.Col, sc.TypeName, sc.Method)
+					return fmt.Errorf("%d:%d: enum %q has no variant %q%s", arm.Pos.Line, arm.Pos.Col, sc.TypeName, sc.Method, formatHint(c.suggestVariant(ei, sc.Method)))
 				}
 				if vi.PayloadType == "" {
 					c.popScope()
 					return fmt.Errorf("%d:%d: unit variant %s::%s has no payload to bind", arm.Pos.Line, arm.Pos.Col, sc.TypeName, sc.Method)
 				}
+				if seenVariants[sc.Method] {
+					c.popScope()
+					return fmt.Errorf("%d:%d: duplicate match arm for %s::%s", arm.Pos.Line, arm.Pos.Col, sc.TypeName, sc.Method)
+				}
+				seenVariants[sc.Method] = true
 				c.info.EnumCtorCalls[sc] = EnumConstruct{EnumName: sc.TypeName, Tag: vi.Tag, PayloadType: vi.PayloadType}
 				c.define(arm.BindVar, vi.PayloadType)
 			} else {
@@ -866,11 +887,45 @@ func (c *checker) checkStmt(s ast.Stmt) error {
 					c.popScope()
 					return fmt.Errorf("%d:%d: match pattern type %s does not match subject type %s", arm.Pos.Line, arm.Pos.Col, pt, subType)
 				}
+				switch pat := arm.Pattern.(type) {
+				case *ast.IntLit:
+					if seenInts[pat.Value] {
+						c.popScope()
+						return fmt.Errorf("%d:%d: duplicate match arm for %d", arm.Pos.Line, arm.Pos.Col, pat.Value)
+					}
+					seenInts[pat.Value] = true
+				case *ast.BoolLit:
+					if seenBools[pat.Value] {
+						c.popScope()
+						return fmt.Errorf("%d:%d: duplicate match arm for %v", arm.Pos.Line, arm.Pos.Col, pat.Value)
+					}
+					seenBools[pat.Value] = true
+				case *ast.StringLit:
+					if seenStrings[pat.Value] {
+						c.popScope()
+						return fmt.Errorf("%d:%d: duplicate match arm for %q", arm.Pos.Line, arm.Pos.Col, pat.Value)
+					}
+					seenStrings[pat.Value] = true
+				case *ast.FieldExpr:
+					if c.isEnumType(subType) {
+						if seenVariants[pat.Field] {
+							c.popScope()
+							return fmt.Errorf("%d:%d: duplicate match arm for %s.%s", arm.Pos.Line, arm.Pos.Col, subType, pat.Field)
+						}
+						seenVariants[pat.Field] = true
+					}
+				}
 			}
 			err := c.checkStmt(arm.Body)
 			c.popScope()
 			if err != nil {
 				return err
+			}
+		}
+		if c.isEnumType(subType) && !seenDefault {
+			ei := c.info.Enums[string(subType)]
+			if missing := sortedMissingVariants(ei, seenVariants); len(missing) > 0 {
+				return fmt.Errorf("%d:%d: non-exhaustive match on enum %q (missing: %s; add missing arm(s) or '_' default)", stmt.Pos.Line, stmt.Pos.Col, ei.Name, strings.Join(missing, ", "))
 			}
 		}
 		return nil
@@ -1074,6 +1129,9 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 			return "", err
 		}
 		dst := expr.TargetType
+		if !c.isValidType(dst) {
+			return "", fmt.Errorf("%d:%d: unknown cast target type %q", expr.Pos.Line, expr.Pos.Col, dst)
+		}
 		valid := false
 		if src == dst {
 			valid = true
@@ -1133,7 +1191,7 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 			c.info.FuncRefs[expr] = expr.Name
 			t = ast.MakeFuncType(bi.Params, bi.ReturnType)
 		} else {
-			return "", fmt.Errorf("%d:%d: undefined variable %q", expr.Pos.Line, expr.Pos.Col, expr.Name)
+			return "", fmt.Errorf("%d:%d: undefined variable %q%s", expr.Pos.Line, expr.Pos.Col, expr.Name, formatHint(c.suggestVar(expr.Name)))
 		}
 	case *ast.FieldExpr:
 		// Enum.Variant unit variant access
@@ -1142,7 +1200,7 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 				if ei, isEnum := c.info.Enums[ident.Name]; isEnum {
 					vi, ok := ei.Variants[expr.Field]
 					if !ok {
-						return "", fmt.Errorf("%d:%d: enum %q has no variant %q", expr.Pos.Line, expr.Pos.Col, ei.Name, expr.Field)
+						return "", fmt.Errorf("%d:%d: enum %q has no variant %q%s", expr.Pos.Line, expr.Pos.Col, ei.Name, expr.Field, formatHint(c.suggestVariant(ei, expr.Field)))
 					}
 					if vi.PayloadType != "" {
 						return "", fmt.Errorf("%d:%d: variant %s::%s requires payload of type %s", expr.Pos.Line, expr.Pos.Col, ei.Name, vi.Name, vi.PayloadType)
@@ -1163,7 +1221,7 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 		}
 		fi, ok := si.FieldMap[expr.Field]
 		if !ok {
-			return "", fmt.Errorf("%d:%d: struct %q has no field %q", expr.Pos.Line, expr.Pos.Col, si.Name, expr.Field)
+			return "", fmt.Errorf("%d:%d: struct %q has no field %q%s", expr.Pos.Line, expr.Pos.Col, si.Name, expr.Field, formatHint(c.suggestField(si, expr.Field)))
 		}
 		t = fi.Type
 	case *ast.IndexExpr:
@@ -1191,7 +1249,7 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 		if ei, isEnum := c.info.Enums[expr.TypeName]; isEnum {
 			vi, ok := ei.Variants[expr.Method]
 			if !ok {
-				return "", fmt.Errorf("%d:%d: enum %q has no variant %q", expr.Pos.Line, expr.Pos.Col, ei.Name, expr.Method)
+				return "", fmt.Errorf("%d:%d: enum %q has no variant %q%s", expr.Pos.Line, expr.Pos.Col, ei.Name, expr.Method, formatHint(c.suggestVariant(ei, expr.Method)))
 			}
 			if vi.PayloadType == "" {
 				if len(expr.Args) != 0 {
@@ -1219,7 +1277,7 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 		}
 		mi, ok := smap[expr.Method]
 		if !ok {
-			return "", fmt.Errorf("%d:%d: struct %q has no static method %q", expr.Pos.Line, expr.Pos.Col, expr.TypeName, expr.Method)
+			return "", fmt.Errorf("%d:%d: struct %q has no static method %q%s", expr.Pos.Line, expr.Pos.Col, expr.TypeName, expr.Method, formatHint(c.suggestMethod(smap, expr.Method)))
 		}
 		if len(expr.Args) != len(mi.Sig.Params) {
 			return "", fmt.Errorf("%d:%d: %s::%s expects %d argument(s), got %d", expr.Pos.Line, expr.Pos.Col, expr.TypeName, expr.Method, len(mi.Sig.Params), len(expr.Args))
@@ -1246,7 +1304,7 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 		}
 		mi, ok := mmap[expr.Method]
 		if !ok {
-			return "", fmt.Errorf("%d:%d: struct %q has no method %q", expr.Pos.Line, expr.Pos.Col, objType, expr.Method)
+			return "", fmt.Errorf("%d:%d: struct %q has no method %q%s", expr.Pos.Line, expr.Pos.Col, objType, expr.Method, formatHint(c.suggestMethod(mmap, expr.Method)))
 		}
 		if mi.MutSelf {
 			if _, err := c.checkLValue(expr.Object); err != nil {
@@ -1271,13 +1329,13 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 	case *ast.StructLit:
 		si, ok := c.info.Structs[expr.TypeName]
 		if !ok {
-			return "", fmt.Errorf("%d:%d: unknown struct type %q", expr.Pos.Line, expr.Pos.Col, expr.TypeName)
+			return "", fmt.Errorf("%d:%d: unknown struct type %q%s", expr.Pos.Line, expr.Pos.Col, expr.TypeName, formatHint(c.suggestStruct(expr.TypeName)))
 		}
 		seen := make(map[string]bool)
 		for _, init := range expr.Fields {
 			fi, ok := si.FieldMap[init.Name]
 			if !ok {
-				return "", fmt.Errorf("%d:%d: struct %q has no field %q", init.Pos.Line, init.Pos.Col, si.Name, init.Name)
+				return "", fmt.Errorf("%d:%d: struct %q has no field %q%s", init.Pos.Line, init.Pos.Col, si.Name, init.Name, formatHint(c.suggestField(si, init.Name)))
 			}
 			if seen[init.Name] {
 				return "", fmt.Errorf("%d:%d: duplicate field %q in %s literal", init.Pos.Line, init.Pos.Col, init.Name, si.Name)
@@ -1341,6 +1399,11 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 			}
 		case token.MINUS, token.STAR, token.SLASH:
 			if (lt == ast.TypeInt || lt == ast.TypeFloat) && lt == rt {
+				if expr.Op == token.SLASH && lt == ast.TypeInt {
+					if val, ok := constIntLiteral(expr.Right); ok && val == 0 {
+						return "", fmt.Errorf("%d:%d: division by zero", expr.Pos.Line, expr.Pos.Col)
+					}
+				}
 				t = lt
 			} else {
 				return "", fmt.Errorf("%d:%d: operator %q requires matching int or float operands, got %s and %s", expr.Pos.Line, expr.Pos.Col, expr.Op, lt, rt)
@@ -1348,6 +1411,14 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 		case token.PERCENT, token.AMP, token.PIPE, token.CARET, token.SHL, token.SHR:
 			if lt != ast.TypeInt || rt != ast.TypeInt {
 				return "", fmt.Errorf("%d:%d: operator %q requires int operands, got %s and %s", expr.Pos.Line, expr.Pos.Col, expr.Op, lt, rt)
+			}
+			if val, ok := constIntLiteral(expr.Right); ok {
+				if expr.Op == token.PERCENT && val == 0 {
+					return "", fmt.Errorf("%d:%d: modulo by zero", expr.Pos.Line, expr.Pos.Col)
+				}
+				if (expr.Op == token.SHL || expr.Op == token.SHR) && (val < 0 || val >= 64) {
+					return "", fmt.Errorf("%d:%d: shift count %d out of range (must be 0..63)", expr.Pos.Line, expr.Pos.Col, val)
+				}
 			}
 			t = ast.TypeInt
 		case token.LT, token.LTE, token.GT, token.GTE:
@@ -1489,7 +1560,7 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 			} else {
 				sig, ok := c.info.Functions[expr.Callee]
 				if !ok {
-					return "", fmt.Errorf("%d:%d: undefined function %q", expr.Pos.Line, expr.Pos.Col, expr.Callee)
+					return "", fmt.Errorf("%d:%d: undefined function %q%s", expr.Pos.Line, expr.Pos.Col, expr.Callee, formatHint(c.suggestFunc(expr.Callee)))
 				}
 				if len(expr.Args) != len(sig.Params) {
 					return "", fmt.Errorf("%d:%d: function %q expects %d argument(s), got %d", expr.Pos.Line, expr.Pos.Col, expr.Callee, len(sig.Params), len(expr.Args))
@@ -1514,13 +1585,27 @@ func (c *checker) checkExpr(e ast.Expr) (ast.Type, error) {
 	return t, nil
 }
 
-func alwaysReturns(s ast.Stmt) bool {
+func constIntLiteral(e ast.Expr) (int64, bool) {
+	switch ex := e.(type) {
+	case *ast.IntLit:
+		return ex.Value, true
+	case *ast.UnaryExpr:
+		if ex.Op == token.MINUS {
+			if il, ok := ex.Right.(*ast.IntLit); ok {
+				return -il.Value, true
+			}
+		}
+	}
+	return 0, false
+}
+
+func (c *checker) alwaysReturns(s ast.Stmt) bool {
 	switch stmt := s.(type) {
 	case *ast.ReturnStmt:
 		return true
 	case *ast.BlockStmt:
 		for _, inner := range stmt.Stmts {
-			if alwaysReturns(inner) {
+			if c.alwaysReturns(inner) {
 				return true
 			}
 		}
@@ -1529,18 +1614,33 @@ func alwaysReturns(s ast.Stmt) bool {
 		if stmt.Else == nil {
 			return false
 		}
-		return alwaysReturns(stmt.Then) && alwaysReturns(stmt.Else)
+		return c.alwaysReturns(stmt.Then) && c.alwaysReturns(stmt.Else)
 	case *ast.MatchStmt:
 		hasDefault := false
+		seenVariants := make(map[string]bool)
+		subType := c.info.ExprTypes[stmt.Subject]
 		for _, arm := range stmt.Arms {
-			if !alwaysReturns(arm.Body) {
+			if !c.alwaysReturns(arm.Body) {
 				return false
 			}
 			if arm.IsDefault {
 				hasDefault = true
+			} else if arm.BindVar != "" {
+				if sc, ok := arm.Pattern.(*ast.StaticCallExpr); ok {
+					seenVariants[sc.Method] = true
+				}
+			} else if fe, ok := arm.Pattern.(*ast.FieldExpr); ok && c.isEnumType(subType) {
+				seenVariants[fe.Field] = true
 			}
 		}
-		return hasDefault
+		if hasDefault {
+			return true
+		}
+		if c.isEnumType(subType) {
+			ei := c.info.Enums[string(subType)]
+			return len(sortedMissingVariants(ei, seenVariants)) == 0
+		}
+		return false
 	default:
 		return false
 	}

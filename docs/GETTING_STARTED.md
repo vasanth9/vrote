@@ -31,6 +31,34 @@ go test -v -timeout 90s ./...
 
 ---
 
+## Global Install (`vrote` & `vr` Everywhere)
+
+Install symlinks into `~/.local/bin` (on `PATH` in every directory):
+
+```bash
+./scripts/install.sh
+# or: make install
+```
+
+This creates both `vrote` and the short `vr` alias as symlinks to the repo's compiled `vrote` binary, so you can compile `.vr` files from any folder:
+
+```bash
+cd /tmp
+vr run hello.vr
+vrote build app.vr -o app -O3
+```
+
+Because they are symlinks directly to `<repo>/vrote`, rebuilding in the repo immediately updates the global `vrote` and `vr` commands everywhere:
+
+```bash
+./scripts/install.sh --pull   # pull + rebuild
+# or: make update             # pull + test + rebuild
+```
+
+To remove the global symlinks later: `make uninstall`.
+
+---
+
 ## Your First Program
 
 Create `hello.vr`:

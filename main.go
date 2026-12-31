@@ -47,31 +47,31 @@ func main() {
 	switch cmd {
 	case "doc":
 		if err := runDoc(srcPath); err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 	case "bench":
 		if err := runBench(srcPath, parseBenchRuns(os.Args[3:])); err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 	case "check":
 		if _, err := loadAndCheckFile(srcPath, false); err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 		fmt.Fprintf(os.Stderr, "ok: %s\n", srcPath)
 	case "emit":
 		ir, err := compileFile(srcPath)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 		fmt.Print(ir)
 	case "test":
 		ir, nTests, err := compileTestFile(srcPath)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 		if nTests == 0 {
@@ -80,13 +80,13 @@ func main() {
 		}
 		tmpDir, err := os.MkdirTemp("", "vrote-test-*")
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 		defer os.RemoveAll(tmpDir)
 		binPath := filepath.Join(tmpDir, "test_runner")
 		if err := buildBinaryWithOpt(ir, binPath, "-O2"); err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 		runCmd := exec.Command(binPath)
@@ -97,7 +97,7 @@ func main() {
 			if exitErr, ok := err.(*exec.ExitError); ok {
 				os.Exit(exitErr.ExitCode())
 			}
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 	case "build":
@@ -116,36 +116,37 @@ func main() {
 			case "-O0", "-O1", "-O2", "-O3", "-Os":
 				optFlag = arg
 			default:
+				fmt.Fprintf(os.Stderr, "error[cli]: unknown flag %q for build\n", arg)
 				usage()
 				os.Exit(2)
 			}
 		}
 		ir, err := compileFile(srcPath)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 		if err := buildBinaryWithOpt(ir, outPath, optFlag); err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 		fmt.Fprintf(os.Stderr, "built %s (%s)\n", outPath, optFlag)
 	case "run":
 		ir, err := compileFile(srcPath)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 		tmpDir, err := os.MkdirTemp("", "vrote-run-*")
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 		defer os.RemoveAll(tmpDir)
 
 		binPath := filepath.Join(tmpDir, "program")
 		if err := buildBinaryWithOpt(ir, binPath, "-O2"); err != nil {
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 
@@ -157,10 +158,11 @@ func main() {
 			if exitErr, ok := err.(*exec.ExitError); ok {
 				os.Exit(exitErr.ExitCode())
 			}
-			fmt.Fprintf(os.Stderr, "vrote: %v\n", err)
+			fmt.Fprint(os.Stderr, formatDiagnostic(err))
 			os.Exit(1)
 		}
 	default:
+		fmt.Fprintf(os.Stderr, "error[cli]: unknown command %q\n", cmd)
 		usage()
 		os.Exit(2)
 	}
@@ -185,10 +187,15 @@ func defaultOutPath(srcPath string) string {
 }
 
 func loadAndCheckFile(path string, testMode bool) (string, error) {
+	if err := validateSourcePath(path); err != nil {
+		return "", err
+	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return "", err
 	}
+	srcBytes, _ := os.ReadFile(abs)
+	mainSrc := string(srcBytes)
 	merged := &ast.Program{}
 	state := make(map[string]int)
 	if err := loadModule(abs, merged, state); err != nil {
@@ -199,10 +206,14 @@ func loadAndCheckFile(path string, testMode bool) (string, error) {
 	}
 	info, err := checker.Check(merged)
 	if err != nil {
-		return "", fmt.Errorf("type error: %w", err)
+		return "", makeCompileError("type", path, mainSrc, err)
 	}
 	opt.Fold(merged, info)
-	return codegen.Generate(merged, info), nil
+	ir, err := codegen.GenerateSafe(merged, info)
+	if err != nil {
+		return "", makeCompileError("internal", path, mainSrc, err)
+	}
+	return ir, nil
 }
 
 func compileFile(path string) (string, error) {
@@ -210,10 +221,15 @@ func compileFile(path string) (string, error) {
 }
 
 func compileTestFile(path string) (string, int, error) {
+	if err := validateSourcePath(path); err != nil {
+		return "", 0, err
+	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return "", 0, err
 	}
+	srcBytes, _ := os.ReadFile(abs)
+	mainSrc := string(srcBytes)
 	merged := &ast.Program{}
 	state := make(map[string]int)
 	if err := loadModule(abs, merged, state); err != nil {
@@ -226,10 +242,14 @@ func compileTestFile(path string) (string, int, error) {
 	synthesizeTestMain(merged)
 	info, err := checker.Check(merged)
 	if err != nil {
-		return "", n, fmt.Errorf("type error: %w", err)
+		return "", n, makeCompileError("type", path, mainSrc, err)
 	}
 	opt.Fold(merged, info)
-	return codegen.Generate(merged, info), n, nil
+	ir, err := codegen.GenerateSafe(merged, info)
+	if err != nil {
+		return "", n, makeCompileError("internal", path, mainSrc, err)
+	}
+	return ir, n, nil
 }
 
 func synthesizeTestMain(prog *ast.Program) {
@@ -279,21 +299,29 @@ func loadModule(absPath string, merged *ast.Program, state map[string]int) error
 		return nil
 	}
 	if state[absPath] == 1 {
-		return fmt.Errorf("cyclic import involving %s", absPath)
+		return &CompileError{
+			Phase: "import",
+			File:  absPath,
+			Msg:   fmt.Sprintf("cyclic import involving %s", absPath),
+		}
 	}
 	state[absPath] = 1
 
-	data, err := os.ReadFile(absPath)
-	if err != nil {
+	if err := validateSourcePath(absPath); err != nil {
 		return err
 	}
-	tokens, err := lexer.Tokenize(string(data))
+	data, err := os.ReadFile(absPath)
 	if err != nil {
-		return fmt.Errorf("%s: lex error: %w", absPath, err)
+		return &CompileError{Phase: "io", File: absPath, Msg: err.Error()}
+	}
+	src := string(data)
+	tokens, err := lexer.Tokenize(src)
+	if err != nil {
+		return makeCompileError("lex", absPath, src, err)
 	}
 	prog, err := parser.Parse(tokens)
 	if err != nil {
-		return fmt.Errorf("%s: parse error: %w", absPath, err)
+		return makeCompileError("parse", absPath, src, err)
 	}
 
 	dir := filepath.Dir(absPath)
@@ -325,21 +353,25 @@ func loadModule(absPath string, merged *ast.Program, state map[string]int) error
 func compileSource(src string) (string, error) {
 	tokens, err := lexer.Tokenize(src)
 	if err != nil {
-		return "", fmt.Errorf("lex error: %w", err)
+		return "", makeCompileError("lex", "", src, err)
 	}
 	prog, err := parser.Parse(tokens)
 	if err != nil {
-		return "", fmt.Errorf("parse error: %w", err)
+		return "", makeCompileError("parse", "", src, err)
 	}
 	if len(prog.Imports) > 0 {
-		return "", fmt.Errorf("imports require compiling from a file")
+		return "", &CompileError{Phase: "import", Msg: "imports require compiling from a file"}
 	}
 	info, err := checker.Check(prog)
 	if err != nil {
-		return "", fmt.Errorf("type error: %w", err)
+		return "", makeCompileError("type", "", src, err)
 	}
 	opt.Fold(prog, info)
-	return codegen.Generate(prog, info), nil
+	ir, err := codegen.GenerateSafe(prog, info)
+	if err != nil {
+		return "", makeCompileError("internal", "", src, err)
+	}
+	return ir, nil
 }
 
 var rtCacheMu sync.Mutex
