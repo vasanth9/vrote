@@ -1,0 +1,18 @@
+# Compiled compiler binary and example executables
+/vrote
+/fib
+/fizzbuzz
+/cp
+/api_server
+/sqlite_api
+
+# Generated LLVM IR and local runtime databases
+*.ll
+*.o
+*.db
+*.db-wal
+*.db-shm
+
+# Environment files and OS clutter
+.env
+.DS_Store

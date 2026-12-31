@@ -1,0 +1,5 @@
+fn main() -> int {
+    let greeting: string = "Hello from vrote!";
+    print(greeting);
+    return 0;
+}

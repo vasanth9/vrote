@@ -1,0 +1,64 @@
+struct Point {
+    x: float,
+    y: float,
+}
+
+struct Rect {
+    origin: Point,
+    width: float,
+    height: float,
+}
+
+fn area(r: Rect) -> float {
+    return r.width * r.height;
+}
+
+fn translate(p: Point, dx: float, dy: float) -> Point {
+    return Point { x: p.x + dx, y: p.y + dy };
+}
+
+fn main() -> int {
+    // Type inference + compound assignment
+    let sum = 0;
+    for i in 1..=10 {
+        if i % 2 == 0 {
+            continue;
+        }
+        sum += i;
+    }
+    print("odd sum 1..=10:");
+    print(sum);
+
+    // Floats & conversions
+    let pi = 3.14159;
+    let radius = to_float(2);
+    print(pi * radius * radius);
+    print(to_int(3.99));
+
+    // Bitwise operators
+    let flags = 0;
+    flags = (flags | (1 << 3)) | (1 << 1);
+    print(flags);
+    print(flags & 2);
+    print(flags ^ 10);
+
+    // Strings: concatenation + ordering
+    let name = "vrote";
+    let msg = "hello, ";
+    msg += name + "!";
+    print(msg);
+    print("apple" < "banana");
+
+    // Nested structs passed and returned by value
+    let r = Rect {
+        origin: translate(Point { x: 1.5, y: 2.5 }, 2.0, -1.0),
+        width: 4.0,
+        height: 5.5,
+    };
+    r.width += 1.0;
+    print(r.origin.x);
+    print(r.origin.y);
+    print(area(r));
+
+    return 0;
+}

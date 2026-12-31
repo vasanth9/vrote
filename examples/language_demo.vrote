@@ -1,0 +1,42 @@
+import "math_lib.vrote";
+
+enum Direction {
+    North,
+    East,
+    South,
+    West,
+}
+
+fn dir_name(d: Direction) -> string {
+    match d {
+        Direction.North => return "north";
+        Direction.East => return "east";
+        Direction.South => return "south";
+        Direction.West => return "west";
+        _ => return "unknown";
+    }
+}
+
+fn main() -> int {
+    // Imported const + struct + chained impl methods
+    print(MOD);
+    let a = Vec2 { x: 1.0, y: 2.0 };
+    let b = Vec2 { x: 3.0, y: 4.0 };
+    print(a.add(b).scale(2.0).dot(b));
+
+    // Enum + match
+    let d = Direction.East;
+    print(dir_name(d));
+
+    // Array literal + indexing + compound indexed assign + for-in
+    let nums = [10, 20, 30, 40];
+    nums[1] += 5;
+    let total = 0;
+    for x in nums {
+        total += x;
+    }
+    print(total);
+    print("vrote"[0]);
+    vec_free(nums);
+    return 0;
+}

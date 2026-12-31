@@ -1,0 +1,78 @@
+// Minimal JSON REST API server written in vrote
+// Try:
+//   ./vrote run examples/api_server.vrote
+//   curl http://127.0.0.1:8080/health
+//   curl "http://127.0.0.1:8080/greet?name=vrote"
+//   curl -X POST http://127.0.0.1:8080/kv -d '{"key":"lang","value":"vrote"}'
+//   curl "http://127.0.0.1:8080/kv?key=lang"
+
+fn main() -> int {
+    let port_str = env_get("PORT", "8080");
+    let port = str_to_int(port_str, 8080);
+    let store = strmap_new();
+    let srv = http_listen(port);
+    let actual_port = http_port(srv);
+    print("vrote API server listening on http://127.0.0.1:" + int_to_str(actual_port));
+
+    while true {
+        let req = http_accept(srv);
+        let method = http_method(req);
+        let path = http_path(req);
+
+        if method == "GET" && path == "/health" {
+            let res = json_obj();
+            json_set_str(res, "status", "ok");
+            json_set_int(res, "time_ms", now_ms());
+            http_respond_json(req, 200, json_stringify(res));
+            json_free(res);
+        } else if method == "GET" && path == "/greet" {
+            let name = http_query(req, "name");
+            if name == "" {
+                name = "world";
+            }
+            let res = json_obj();
+            json_set_str(res, "message", "hello, " + name + "!");
+            http_respond_json(req, 200, json_stringify(res));
+            json_free(res);
+        } else if method == "POST" && path == "/kv" {
+            let doc = json_parse(http_body(req));
+            if !json_ok(doc) {
+                http_respond_json(req, 400, "{\"error\":\"invalid json\"}");
+            } else {
+                let k = json_get_str(doc, "key", "");
+                let v = json_get_str(doc, "value", "");
+                if k == "" {
+                    http_respond_json(req, 400, "{\"error\":\"missing key\"}");
+                } else {
+                    strmap_set(store, k, v);
+                    let res = json_obj();
+                    json_set_bool(res, "saved", true);
+                    json_set_str(res, "key", k);
+                    json_set_str(res, "value", v);
+                    http_respond_json(req, 201, json_stringify(res));
+                    json_free(res);
+                }
+                json_free(doc);
+            }
+        } else if method == "GET" && path == "/kv" {
+            let k = http_query(req, "key");
+            if !strmap_has(store, k) {
+                http_respond_json(req, 404, "{\"error\":\"not found\"}");
+            } else {
+                let res = json_obj();
+                json_set_str(res, "key", k);
+                json_set_str(res, "value", strmap_get(store, k, ""));
+                http_respond_json(req, 200, json_stringify(res));
+                json_free(res);
+            }
+        } else {
+            http_respond_json(req, 404, "{\"error\":\"route not found\"}");
+        }
+
+        http_req_free(req);
+    }
+
+    http_close(srv);
+    strmap_free(store);
+    return 0;
+}

@@ -1,0 +1,51 @@
+// Competitive programming showcase in vrote
+fn main() -> int {
+    // 1. Dynamic array + introsort + binary search + unique
+    let v: vec = vec_new();
+    vec_push(v, 5);
+    vec_push(v, 2);
+    vec_push(v, 9);
+    vec_push(v, 2);
+    vec_push(v, 1);
+    vec_sort(v);
+    print(vec_lower_bound(v, 5));
+    print(vec_binary_search(v, 9));
+    vec_unique(v);
+    vec_print(v);
+
+    // 2. Iterative bottom-up Segment Tree (2*n memory)
+    let st: segtree = segtree_min_from_vec(v);
+    print(segtree_query(st, 1, 3));
+    segtree_set(st, 1, 100);
+    print(segtree_query(st, 1, 3));
+
+    // 3. Disjoint Set Union (single-array negative-size)
+    let d: dsu = dsu_new(5);
+    dsu_union(d, 0, 1);
+    dsu_union(d, 1, 2);
+    print(dsu_same(d, 0, 2));
+    print(dsu_size(d, 0));
+    print(dsu_components(d));
+
+    // 4. Weighted graph + Dijkstra (forward-star CSR layout)
+    let g: graph = graph_new(4, 5);
+    graph_add_edge(g, 0, 1, 4);
+    graph_add_edge(g, 0, 2, 1);
+    graph_add_edge(g, 2, 1, 2);
+    graph_add_edge(g, 1, 3, 1);
+    let dist: vec = graph_dijkstra(g, 0);
+    vec_print(dist);
+
+    // 5. Number theory + string algorithms
+    print(mod_pow(2, 10, 1000000007));
+    print(is_prime(1000000007));
+    print(str_kmp_count("ababa", "aba"));
+
+    // Explicit cleanup (optional for short programs, great for multi-test loops)
+    graph_free(g);
+    vec_free(dist);
+    dsu_free(d);
+    segtree_free(st);
+    vec_free(v);
+    return 0;
+}

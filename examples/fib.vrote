@@ -1,0 +1,16 @@
+// Recursive Fibonacci in vrote
+fn fib(n: int) -> int {
+    if n <= 1 {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+fn main() -> int {
+    let i: int = 0;
+    while i < 12 {
+        print(fib(i));
+        i = i + 1;
+    }
+    return 0;
+}

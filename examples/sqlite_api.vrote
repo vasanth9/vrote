@@ -1,0 +1,83 @@
+// Multi-threaded JSON REST API backed by SQLite3 (WAL mode) + structured logging + CORS
+// Run:
+//   ./vrote run examples/sqlite_api.vrote
+//   curl http://127.0.0.1:8080/health
+//   curl -X POST http://127.0.0.1:8080/users -d '{"name":"Ada","role":"admin"}'
+//   curl http://127.0.0.1:8080/users
+
+fn handle(req: http_req) -> void {
+    http_enable_cors(req);
+    http_set_header(req, "X-Powered-By", "vrote");
+
+    let method = http_method(req);
+    let path = http_path(req);
+
+    if method == "OPTIONS" {
+        http_respond_text(req, 204, "");
+        return;
+    }
+
+    if method == "GET" && path == "/health" {
+        let res = json_obj();
+        json_set_str(res, "status", "ok");
+        json_set_int(res, "latency_ms", http_elapsed_ms(req));
+        http_respond_json(req, 200, json_stringify(res));
+        json_free(res);
+        return;
+    }
+
+    if method == "GET" && path == "/users" {
+        let database = db_open("app.db");
+        let body = db_to_json(database, "SELECT id, name, role FROM users ORDER BY id;");
+        db_close(database);
+        http_respond_json(req, 200, body);
+        return;
+    }
+
+    if method == "POST" && path == "/users" {
+        let doc = json_parse(http_body(req));
+        if !json_ok(doc) {
+            http_respond_json(req, 400, "{\"error\":\"invalid json\"}");
+            return;
+        }
+        let name = json_get_str(doc, "name", "");
+        let role = json_get_str(doc, "role", "user");
+        json_free(doc);
+        if name == "" {
+            http_respond_json(req, 400, "{\"error\":\"name is required\"}");
+            return;
+        }
+        let database = db_open("app.db");
+        let ok = db_exec_2(database, "INSERT INTO users(name, role) VALUES(?, ?);", name, role);
+        let id = db_last_insert_id(database);
+        db_close(database);
+        if !ok {
+            log_error("failed inserting user: " + name);
+            http_respond_json(req, 500, "{\"error\":\"db insert failed\"}");
+            return;
+        }
+        log_info("created user " + name + " (id=" + int_to_str(id) + ")");
+        let res = json_obj();
+        json_set_int(res, "id", id);
+        json_set_str(res, "name", name);
+        json_set_str(res, "role", role);
+        http_respond_json(req, 201, json_stringify(res));
+        json_free(res);
+        return;
+    }
+
+    http_respond_json(req, 404, "{\"error\":\"not found\"}");
+}
+
+fn main() -> int {
+    let database = db_open("app.db");
+    db_exec(database, "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, role TEXT NOT NULL);");
+    db_close(database);
+
+    let port = str_to_int(env_get("PORT", "8080"), 8080);
+    let srv = http_listen(port);
+    log_info("vrote sqlite API listening on http://127.0.0.1:" + int_to_str(http_port(srv)));
+    http_serve(srv, 4, handle);
+    http_close(srv);
+    return 0;
+}

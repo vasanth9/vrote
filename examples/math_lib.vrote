@@ -1,0 +1,23 @@
+// Reusable library imported by language_demo.vrote
+
+const MOD = 1000000007;
+const TAU = 6.283185307179586;
+
+struct Vec2 {
+    x: float,
+    y: float,
+}
+
+impl Vec2 {
+    fn add(self, other: Vec2) -> Vec2 {
+        return Vec2 { x: self.x + other.x, y: self.y + other.y };
+    }
+
+    fn scale(self, factor: float) -> Vec2 {
+        return Vec2 { x: self.x * factor, y: self.y * factor };
+    }
+
+    fn dot(self, other: Vec2) -> float {
+        return self.x * other.x + self.y * other.y;
+    }
+}

@@ -1,0 +1,44 @@
+// Run with: ./vrote test examples/tests.vrote
+
+test "template strings and ternary" {
+    let name = "vrote";
+    let a = 7;
+    let b = 5;
+    let best = a > b ? a : b;
+    let msg = `{name}: max({a}, {b}) = {best}, ok={best == 7}`;
+    assert(msg == "vrote: max(7, 5) = 7, ok=true", "interpolation failed");
+}
+
+test "loop with ++ and --" {
+    let i = 0;
+    let down = 10;
+    loop {
+        i++;
+        down--;
+        if i == 4 {
+            break;
+        }
+    }
+    assert(i == 4 && down == 6, "loop/inc/dec failed");
+}
+
+test "advanced cp algorithms" {
+    let arr = [1, 2, 3, 4, 5];
+    let st = lseg_sum_from_vec(arr);
+    lseg_add(st, 1, 3, 10);
+    assert(lseg_query(st, 0, 4) == 45, "lseg sum failed");
+    lseg_free(st);
+    vec_free(arr);
+
+    assert(fib_mod(50, 1000000007) == 586268941, "fib_mod(50) failed");
+    assert(nck(10, 3, 1000000007) == 120, "nck(10,3) failed");
+    assert(euler_phi(12) == 4, "phi(12) failed");
+    assert(isqrt(100) == 10 && isqrt(99) == 9, "isqrt failed");
+    assert(str_manacher("babad") == 3, "manacher failed");
+}
+
+test "regex and escaping" {
+    assert(regex_match("^[a-z]+-[0-9]+$", "vrote-42"), "regex_match failed");
+    assert(regex_find("[0-9]+", "id=4096!") == "4096", "regex_find failed");
+    assert(html_escape("<b>\"x\"</b>") == "&lt;b&gt;&quot;x&quot;&lt;/b&gt;", "html_escape failed");
+}

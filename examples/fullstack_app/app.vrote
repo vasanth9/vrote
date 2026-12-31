@@ -1,0 +1,218 @@
+// TaskFlow — Full-Stack Web App written 100% in vrote
+// Run from examples/fullstack_app:
+//   ../../vrote run app.vrote
+// Open http://127.0.0.1:8080
+
+const SESSION_TTL_MS = 86400000;
+
+fn db_path() -> string {
+    return env_get("DB_PATH", "taskflow.db");
+}
+
+fn current_user(req: http_req, sessions: cache) -> string {
+    let sid = http_cookie(req, "vrote_sid");
+    if sid == "" {
+        return "";
+    }
+    return cache_get(sessions, sid, "");
+}
+
+fn render_tasks_html(d: db, user: string) -> string {
+    let rs = db_query_1(d, "SELECT id, title, done FROM tasks WHERE owner = ? ORDER BY id DESC;", user);
+    defer rows_free(rs);
+    let html = "";
+    let count = 0;
+    while rows_next(rs) {
+        count++;
+        let id = rows_col_int(rs, 0);
+        let title = html_escape(rows_col_str(rs, 1));
+        let done = rows_col_int(rs, 2) == 1;
+        let cls = done ? "done" : "";
+        let label = done ? "Undo" : "Done";
+        html += `<div class="task"><span class="{cls}">{title}</span><form method="POST" action="/tasks/{id}/toggle"><button type="submit">{label}</button></form></div>`;
+    }
+    if count == 0 {
+        return "<p class=\"muted\">No tasks yet. Add your first one above.</p>";
+    }
+    return html;
+}
+
+fn render_home(req: http_req, sessions: cache, err_msg: string) -> void {
+    let user = current_user(req, sessions);
+    let data = strmap_new();
+    defer strmap_free(data);
+    strmap_set(data, "title", "TaskFlow");
+    strmap_set(data, "error", err_msg);
+
+    if user != "" {
+        strmap_set(data, "logged_in", "true");
+        strmap_set(data, "username", user);
+        let d = db_open(db_path());
+        defer db_close(d);
+        strmap_set(data, "tasks_html", render_tasks_html(d, user));
+    } else {
+        strmap_set(data, "logged_in", "false");
+        strmap_set(data, "tasks_html", "");
+    }
+
+    let tmpl_path = env_get("TMPL_PATH", "templates/index.html");
+    let html = tmpl_render_file(tmpl_path, data);
+    http_respond_html(req, 200, html);
+}
+
+fn main() -> int {
+    let d = db_open(db_path());
+    db_exec(d, "CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, salt TEXT NOT NULL, pw_hash TEXT NOT NULL);");
+    db_exec(d, "CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);");
+    db_close(d);
+
+    let sessions = cache_new();
+    defer cache_free(sessions);
+    let limiter = rl_new(120, 60000);
+    defer rl_free(limiter);
+    let req_count = counter_new();
+    defer counter_free(req_count);
+
+    let port = str_to_int(env_get("PORT", "8080"), 8080);
+    let max_reqs = str_to_int(env_get("MAX_REQS", "0"), 0);
+    let srv = http_listen(port);
+    defer http_close(srv);
+
+    print(`TaskFlow listening on http://127.0.0.1:{http_port(srv)}`);
+    log_info(`taskflow started on port {http_port(srv)}`);
+
+    let served = 0;
+    loop {
+        if max_reqs > 0 && served >= max_reqs {
+            break;
+        }
+        served++;
+        let req = http_accept(srv);
+        let total = counter_inc(req_count, 1);
+        let method = http_method(req);
+        let path = http_path(req);
+        let ip = http_client_ip(req);
+        http_enable_cors(req);
+
+        if !rl_allow(limiter, ip) {
+            http_respond_json(req, 429, "{\"error\":\"rate limit exceeded\"}");
+            http_log_request(req, 429);
+            http_req_free(req);
+            continue;
+        }
+
+        if method == "GET" && path == "/health" {
+            let res = json_obj();
+            json_set_str(res, "status", "ok");
+            json_set_int(res, "uptime_ms", uptime_ms());
+            json_set_int(res, "requests", total);
+            http_respond_json(req, 200, json_stringify(res));
+            json_free(res);
+            http_log_request(req, 200);
+        } else if method == "GET" && path == "/static/style.css" {
+            let css_path = env_get("CSS_PATH", "public/style.css");
+            if !http_serve_file(req, css_path) {
+                http_respond_text(req, 404, "missing css");
+            }
+        } else if method == "GET" && path == "/" {
+            render_home(req, sessions, "");
+            http_log_request(req, 200);
+        } else if method == "POST" && path == "/signup" {
+            let username = str_trim(http_form(req, "username"));
+            let password = http_form(req, "password");
+            if username == "" || str_len(password) < 4 {
+                render_home(req, sessions, "Username required and password must be >= 4 chars.");
+            } else {
+                let salt = random_hex(16);
+                let pw_hash = hash_password(password, salt, 2000);
+                let dbh = db_open(db_path());
+                let ok = db_exec_3(dbh, "INSERT INTO users(username, salt, pw_hash) VALUES(?, ?, ?);", username, salt, pw_hash);
+                db_close(dbh);
+                if !ok {
+                    render_home(req, sessions, "Username already exists.");
+                } else {
+                    let sid = random_hex(24);
+                    cache_set(sessions, sid, username, SESSION_TTL_MS);
+                    http_set_cookie(req, "vrote_sid", sid, 86400);
+                    http_redirect(req, "/", 302);
+                }
+            }
+        } else if method == "POST" && path == "/login" {
+            let username = str_trim(http_form(req, "username"));
+            let password = http_form(req, "password");
+            let dbh = db_open(db_path());
+            let rs = db_query_1(dbh, "SELECT salt, pw_hash FROM users WHERE username = ?;", username);
+            let valid = false;
+            if rows_next(rs) {
+                let salt = rows_col_str(rs, 0);
+                let expected = rows_col_str(rs, 1);
+                let actual = hash_password(password, salt, 2000);
+                valid = secure_eq(actual, expected);
+            }
+            rows_free(rs);
+            db_close(dbh);
+            if !valid {
+                render_home(req, sessions, "Invalid username or password.");
+            } else {
+                let sid = random_hex(24);
+                cache_set(sessions, sid, username, SESSION_TTL_MS);
+                http_set_cookie(req, "vrote_sid", sid, 86400);
+                http_redirect(req, "/", 302);
+            }
+        } else if method == "POST" && path == "/logout" {
+            let sid = http_cookie(req, "vrote_sid");
+            if sid != "" {
+                cache_del(sessions, sid);
+            }
+            http_set_cookie(req, "vrote_sid", "", 0);
+            http_redirect(req, "/", 302);
+        } else if method == "POST" && path == "/tasks" {
+            let user = current_user(req, sessions);
+            if user == "" {
+                http_redirect(req, "/", 302);
+            } else {
+                let title = str_trim(http_form(req, "title"));
+                if title != "" {
+                    let dbh = db_open(db_path());
+                    db_exec_2(dbh, "INSERT INTO tasks(owner, title, done) VALUES(?, ?, 0);", user, title);
+                    db_close(dbh);
+                }
+                http_redirect(req, "/", 302);
+            }
+        } else if method == "POST" && str_starts_with(path, "/tasks/") && str_ends_with(path, "/toggle") {
+            let user = current_user(req, sessions);
+            let id_str = str_split_get(path, "/", 2);
+            if user != "" && id_str != "" {
+                let dbh = db_open(db_path());
+                db_exec_2(dbh, "UPDATE tasks SET done = 1 - done WHERE id = ? AND owner = ?;", id_str, user);
+                db_close(dbh);
+            }
+            http_redirect(req, "/", 302);
+        } else if method == "GET" && path == "/api/tasks" {
+            let user = current_user(req, sessions);
+            if user == "" {
+                http_respond_json(req, 401, "{\"error\":\"unauthorized\"}");
+            } else {
+                let dbh = db_open(db_path());
+                let rs = db_query_1(dbh, "SELECT id, title, done FROM tasks WHERE owner = ? ORDER BY id DESC;", user);
+                let arr = json_arr();
+                while rows_next(rs) {
+                    let item = json_obj();
+                    json_set_int(item, "id", rows_col_int(rs, 0));
+                    json_set_str(item, "title", rows_col_str(rs, 1));
+                    json_set_bool(item, "done", rows_col_int(rs, 2) == 1);
+                    json_push(arr, item);
+                }
+                rows_free(rs);
+                db_close(dbh);
+                http_respond_json(req, 200, json_stringify(arr));
+                json_free(arr);
+            }
+        } else {
+            http_respond_json(req, 404, "{\"error\":\"not found\"}");
+        }
+
+        http_req_free(req);
+    }
+    return 0;
+}
