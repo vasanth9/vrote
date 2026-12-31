@@ -1,6 +1,6 @@
 // Minimal JSON REST API server written in vrote
 // Try:
-//   ./vrote run examples/api_server.vrote
+//   ./vrote run examples/api_server.vr
 //   curl http://127.0.0.1:8080/health
 //   curl "http://127.0.0.1:8080/greet?name=vrote"
 //   curl -X POST http://127.0.0.1:8080/kv -d '{"key":"lang","value":"vrote"}'

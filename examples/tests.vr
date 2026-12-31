@@ -1,4 +1,4 @@
-// Run with: ./vrote test examples/tests.vrote
+// Run with: ./vrote test examples/tests.vr
 
 test "template strings and ternary" {
     let name = "vrote";

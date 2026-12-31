@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="vrote (.vr) monochrome symbol">
+  <g fill="currentColor">
+    <!-- Interlocking .VR monochrome mark (adapts to light/dark via currentColor) -->
+    <!-- Flush diagonal seam & level baseline at y=380 -->
+    <path d="M 102 152 L 166 152 L 234 316 L 202 380 Z"/>
+    <path d="M 202 380 L 234 316 L 304 152 L 368 152 L 266 380 Z"/>
+    <path d="M 304 152 L 376 152 C 416 152 438 176 438 214 C 438 246 420 268 388 274 L 444 380 L 380 380 L 330 278 L 284 278 L 306 232 L 360 232 C 374 232 382 224 382 212 C 382 200 374 194 360 194 L 286 194 Z"/>
+    <circle cx="116" cy="356" r="24"/>
+  </g>
+</svg>

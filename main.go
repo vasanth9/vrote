@@ -168,13 +168,13 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, "usage:")
-	fmt.Fprintln(os.Stderr, "  vrote emit <file.vrote>                          print generated LLVM IR")
-	fmt.Fprintln(os.Stderr, "  vrote check <file.vrote>                         type-check without compiling")
-	fmt.Fprintln(os.Stderr, "  vrote test <file.vrote>                          run all test \"...\" blocks")
-	fmt.Fprintln(os.Stderr, "  vrote build <file.vrote> [-o <out>] [-O0..3|-Os] compile to native executable")
-	fmt.Fprintln(os.Stderr, "  vrote run <file.vrote> [args...]                 compile and run immediately")
-	fmt.Fprintln(os.Stderr, "  vrote bench <file.vrote> [-n <runs>]             benchmark with -O3")
-	fmt.Fprintln(os.Stderr, "  vrote doc <file.vrote>                           print Markdown API docs")
+	fmt.Fprintln(os.Stderr, "  vrote emit <file.vr>                          print generated LLVM IR")
+	fmt.Fprintln(os.Stderr, "  vrote check <file.vr>                         type-check without compiling")
+	fmt.Fprintln(os.Stderr, "  vrote test <file.vr>                          run all test \"...\" blocks")
+	fmt.Fprintln(os.Stderr, "  vrote build <file.vr> [-o <out>] [-O0..3|-Os] compile to native executable")
+	fmt.Fprintln(os.Stderr, "  vrote run <file.vr> [args...]                 compile and run immediately")
+	fmt.Fprintln(os.Stderr, "  vrote bench <file.vr> [-n <runs>]             benchmark with -O3")
+	fmt.Fprintln(os.Stderr, "  vrote doc <file.vr>                           print Markdown API docs")
 	fmt.Fprintln(os.Stderr, "  vrote repl                                       start interactive REPL")
 	fmt.Fprintln(os.Stderr, "  vrote version                                    print version")
 }

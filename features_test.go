@@ -230,7 +230,7 @@ func TestNewTypeErrors(t *testing.T) {
 }
 
 func TestFeaturesExample(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("examples", "features.vrote"))
+	data, err := os.ReadFile(filepath.Join("examples", "features.vr"))
 	if err != nil {
 		t.Fatal(err)
 	}

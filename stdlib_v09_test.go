@@ -103,7 +103,7 @@ fn main() -> int {
 	assert(str_trim_left("  hi") == "hi", "trim_left");
 	assert(str_trim_right("hi  ") == "hi", "trim_right");
 	assert(str_strip_prefix("pre_x", "pre_") == "x", "strip_prefix");
-	assert(str_strip_suffix("x.vrote", ".vrote") == "x", "strip_suffix");
+	assert(str_strip_suffix("x.vr", ".vr") == "x", "strip_suffix");
 	assert(str_slice("abcdef", 1, -1) == "bcde", "slice");
 	assert(str_capitalize("hELLO") == "Hello", "capitalize");
 	assert(str_title("hello vrote lang") == "Hello Vrote Lang", "title");

@@ -83,8 +83,8 @@ vrote is statically typed with local type inference (`let x = 10;` infers `int`)
 
 ### Imports
 ```vrote
-import "math_lib.vrote";
-import "./sub/helpers.vrote";
+import "math_lib.vr";
+import "./sub/helpers.vr";
 ```
 - Paths are resolved relative to the importing file (or absolute if absolute).
 - Diamond imports are deduplicated automatically.

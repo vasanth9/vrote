@@ -236,9 +236,9 @@ fn main() -> int {
 }
 
 func TestSQLiteAPICompiles(t *testing.T) {
-	ir, err := compileFile(filepath.Join("examples", "sqlite_api.vrote"))
+	ir, err := compileFile(filepath.Join("examples", "sqlite_api.vr"))
 	if err != nil {
-		t.Fatalf("compileFile sqlite_api.vrote failed: %v", err)
+		t.Fatalf("compileFile sqlite_api.vr failed: %v", err)
 	}
 	bin := filepath.Join(t.TempDir(), "sqlite_api")
 	if err := buildBinary(ir, bin); err != nil {

@@ -33,7 +33,7 @@ go test -v -timeout 90s ./...
 
 ## Your First Program
 
-Create `hello.vrote`:
+Create `hello.vr`:
 
 ```vrote
 fn main() -> int {
@@ -46,13 +46,13 @@ fn main() -> int {
 Run it immediately:
 
 ```bash
-./vrote run hello.vrote
+./vrote run hello.vr
 ```
 
 Or compile to a standalone native binary:
 
 ```bash
-./vrote build hello.vrote -o hello -O3
+./vrote build hello.vr -o hello -O3
 ./hello
 ```
 
@@ -65,13 +65,13 @@ Every executable program must define `fn main() -> int` (except files run purely
 | Command | Description |
 | :--- | :--- |
 | `vrote version` (also `--version`, `-v`) | Print compiler version (`vrote 0.9.0 (LLVM IR native full-stack compiler)`). |
-| `vrote check <file.vrote>` | Parse, resolve imports, type-check, and run AST folding without invoking `clang`. Prints `ok: <file.vrote>` on stderr. |
-| `vrote emit <file.vrote>` | Print the generated textual LLVM IR to stdout. |
-| `vrote test <file.vrote>` | Compile and execute all `test "..." { ... }` blocks (including imported ones). |
-| `vrote build <file.vrote> [-o <out>] [-O0\|-O1\|-O2\|-O3\|-Os]` | Compile to a native executable. Default output name strips the extension from `<file.vrote>`; default optimization is `-O2`. |
-| `vrote run <file.vrote> [args...]` | Compile with `-O2` into a temp directory, execute with forwarded CLI arguments (`args_len()` / `args_get(i)`), and propagate its exit code. |
-| `vrote bench <file.vrote> [-n <runs>]` | Compile with `-O3`, run the binary `n` times (default `5`), and report compile, min, avg, and max times in milliseconds. |
-| `vrote doc <file.vrote>` | Generate Markdown API documentation for constants, enums, structs, `impl` methods, and functions. |
+| `vrote check <file.vr>` | Parse, resolve imports, type-check, and run AST folding without invoking `clang`. Prints `ok: <file.vr>` on stderr. |
+| `vrote emit <file.vr>` | Print the generated textual LLVM IR to stdout. |
+| `vrote test <file.vr>` | Compile and execute all `test "..." { ... }` blocks (including imported ones). |
+| `vrote build <file.vr> [-o <out>] [-O0\|-O1\|-O2\|-O3\|-Os]` | Compile to a native executable. Default output name strips the extension from `<file.vr>`; default optimization is `-O2`. |
+| `vrote run <file.vr> [args...]` | Compile with `-O2` into a temp directory, execute with forwarded CLI arguments (`args_len()` / `args_get(i)`), and propagate its exit code. |
+| `vrote bench <file.vr> [-n <runs>]` | Compile with `-O3`, run the binary `n` times (default `5`), and report compile, min, avg, and max times in milliseconds. |
+| `vrote doc <file.vr>` | Generate Markdown API documentation for constants, enums, structs, `impl` methods, and functions. |
 | `vrote repl` | Start the interactive native-compiling REPL. |
 
 ### Zero-Overhead Linking & Caching
@@ -102,7 +102,7 @@ Launch with `./vrote repl`. Each expression or statement is compiled to native c
 
 ## Built-in Test Runner
 
-Write unit tests directly in `.vrote` files using `test "description" { ... }` blocks and `assert(cond, "message")`:
+Write unit tests directly in `.vr` files using `test "description" { ... }` blocks and `assert(cond, "message")`:
 
 ```vrote
 test "math sanity" {
@@ -114,7 +114,7 @@ test "math sanity" {
 Run them with:
 
 ```bash
-./vrote test examples/tests.vrote
+./vrote test examples/tests.vr
 ```
 
 During `vrote test`:
@@ -128,13 +128,13 @@ During `vrote test`:
 
 | Example | Command | Highlights |
 | :--- | :--- | :--- |
-| `examples/hello.vrote` | `./vrote run examples/hello.vrote` | Minimal program |
-| `examples/fib.vrote` | `./vrote bench examples/fib.vrote -n 5` | Recursive Fibonacci benchmark |
-| `examples/fizzbuzz.vrote` | `./vrote run examples/fizzbuzz.vrote` | Control flow & modulo |
-| `examples/cp_demo.vrote` | `./vrote run examples/cp_demo.vrote` | `vec`, introsort, `segtree`, `dsu`, Dijkstra, `mod_pow`, `is_prime`, KMP |
-| `examples/features.vrote` | `./vrote run examples/features.vrote` | Structs, floats, bitwise ops, range loops |
-| `examples/language_demo.vrote` | `./vrote run examples/language_demo.vrote` | Imports (`math_lib.vrote`), `const`, `impl` chaining, `enum`/`match`, arrays, `for-in` |
-| `examples/tests.vrote` | `./vrote test examples/tests.vrote` | Built-in test runner, templates, ternary, `loop`, `lseg`, regex |
-| `examples/api_server.vrote` | `./vrote run examples/api_server.vrote` | Single-threaded JSON REST KV API server |
-| `examples/sqlite_api.vrote` | `./vrote run examples/sqlite_api.vrote` | Multi-threaded SQLite3 (WAL) REST API with CORS & JSONL logs |
-| `examples/fullstack_app/` | `cd examples/fullstack_app && ../../vrote run app.vrote` | **TaskFlow**: SSR templates, auth, cookies, SQLite3, rate limiting, REST API |
+| `examples/hello.vr` | `./vrote run examples/hello.vr` | Minimal program |
+| `examples/fib.vr` | `./vrote bench examples/fib.vr -n 5` | Recursive Fibonacci benchmark |
+| `examples/fizzbuzz.vr` | `./vrote run examples/fizzbuzz.vr` | Control flow & modulo |
+| `examples/cp_demo.vr` | `./vrote run examples/cp_demo.vr` | `vec`, introsort, `segtree`, `dsu`, Dijkstra, `mod_pow`, `is_prime`, KMP |
+| `examples/features.vr` | `./vrote run examples/features.vr` | Structs, floats, bitwise ops, range loops |
+| `examples/language_demo.vr` | `./vrote run examples/language_demo.vr` | Imports (`math_lib.vr`), `const`, `impl` chaining, `enum`/`match`, arrays, `for-in` |
+| `examples/tests.vr` | `./vrote test examples/tests.vr` | Built-in test runner, templates, ternary, `loop`, `lseg`, regex |
+| `examples/api_server.vr` | `./vrote run examples/api_server.vr` | Single-threaded JSON REST KV API server |
+| `examples/sqlite_api.vr` | `./vrote run examples/sqlite_api.vr` | Multi-threaded SQLite3 (WAL) REST API with CORS & JSONL logs |
+| `examples/fullstack_app/` | `cd examples/fullstack_app && ../../vrote run app.vr` | **TaskFlow**: SSR templates, auth, cookies, SQLite3, rate limiting, REST API |

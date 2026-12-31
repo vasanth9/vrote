@@ -183,11 +183,11 @@ fn main() -> int {
 func TestImportsDiamondAndCycle(t *testing.T) {
 	dir := t.TempDir()
 	// Diamond: main -> {a, b} -> shared
-	os.WriteFile(filepath.Join(dir, "shared.vrote"), []byte(`const SHARED = 40;`), 0644)
-	os.WriteFile(filepath.Join(dir, "a.vrote"), []byte("import \"shared.vrote\";\nfn fa() -> int { return SHARED + 1; }\n"), 0644)
-	os.WriteFile(filepath.Join(dir, "b.vrote"), []byte("import \"shared.vrote\";\nfn fb() -> int { return SHARED + 2; }\n"), 0644)
-	mainPath := filepath.Join(dir, "main.vrote")
-	os.WriteFile(mainPath, []byte("import \"a.vrote\";\nimport \"b.vrote\";\nfn main() -> int { print(fa() + fb()); return 0; }\n"), 0644)
+	os.WriteFile(filepath.Join(dir, "shared.vr"), []byte(`const SHARED = 40;`), 0644)
+	os.WriteFile(filepath.Join(dir, "a.vr"), []byte("import \"shared.vr\";\nfn fa() -> int { return SHARED + 1; }\n"), 0644)
+	os.WriteFile(filepath.Join(dir, "b.vr"), []byte("import \"shared.vr\";\nfn fb() -> int { return SHARED + 2; }\n"), 0644)
+	mainPath := filepath.Join(dir, "main.vr")
+	os.WriteFile(mainPath, []byte("import \"a.vr\";\nimport \"b.vr\";\nfn main() -> int { print(fa() + fb()); return 0; }\n"), 0644)
 
 	out, code := runVroteFile(t, mainPath)
 	if code != 0 || out != "83\n" {
@@ -195,10 +195,10 @@ func TestImportsDiamondAndCycle(t *testing.T) {
 	}
 
 	// Cycle detection: x -> y -> x
-	xPath := filepath.Join(dir, "x.vrote")
-	yPath := filepath.Join(dir, "y.vrote")
-	os.WriteFile(xPath, []byte("import \"y.vrote\";\nfn main() -> int { return 0; }\n"), 0644)
-	os.WriteFile(yPath, []byte("import \"x.vrote\";\n"), 0644)
+	xPath := filepath.Join(dir, "x.vr")
+	yPath := filepath.Join(dir, "y.vr")
+	os.WriteFile(xPath, []byte("import \"y.vr\";\nfn main() -> int { return 0; }\n"), 0644)
+	os.WriteFile(yPath, []byte("import \"x.vr\";\n"), 0644)
 	_, err := compileFile(xPath)
 	if err == nil || !strings.Contains(err.Error(), "cyclic import") {
 		t.Fatalf("expected cyclic import error, got %v", err)
@@ -249,7 +249,7 @@ func TestAdvancedTypeErrors(t *testing.T) {
 }
 
 func TestLanguageDemoExample(t *testing.T) {
-	out, code := runVroteFile(t, filepath.Join("examples", "language_demo.vrote"))
+	out, code := runVroteFile(t, filepath.Join("examples", "language_demo.vr"))
 	if code != 0 {
 		t.Fatalf("language_demo exited %d", code)
 	}

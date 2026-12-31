@@ -238,14 +238,14 @@ fn main() -> int {
 
 func TestFullStackAppEndToEnd(t *testing.T) {
 	appDir := filepath.Join("examples", "fullstack_app")
-	ir, err := compileFile(filepath.Join(appDir, "app.vrote"))
+	ir, err := compileFile(filepath.Join(appDir, "app.vr"))
 	if err != nil {
-		t.Fatalf("compileFile app.vrote failed: %v", err)
+		t.Fatalf("compileFile app.vr failed: %v", err)
 	}
 	tmpDir := t.TempDir()
 	bin := filepath.Join(tmpDir, "taskflow")
 	if err := buildBinary(ir, bin); err != nil {
-		t.Fatalf("buildBinary app.vrote failed: %v", err)
+		t.Fatalf("buildBinary app.vr failed: %v", err)
 	}
 
 	cmd := exec.Command(bin)

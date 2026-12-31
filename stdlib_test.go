@@ -353,7 +353,7 @@ fn main() -> int {
 }
 
 func TestCPDemoExample(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("examples", "cp_demo.vrote"))
+	data, err := os.ReadFile(filepath.Join("examples", "cp_demo.vr"))
 	if err != nil {
 		t.Fatal(err)
 	}

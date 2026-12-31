@@ -7,7 +7,7 @@
 ## 1. HTTP/1.1 Server
 
 ### Single-Threaded Accept Loop
-Useful for simple APIs, custom request-level middleware, or exact `MAX_REQS` control (see [api_server.vrote](../examples/api_server.vrote)):
+Useful for simple APIs, custom request-level middleware, or exact `MAX_REQS` control (see [api_server.vr](../examples/api_server.vr)):
 
 ```vrote
 fn main() -> int {
@@ -32,7 +32,7 @@ fn main() -> int {
 > **Important:** `defer` executes on function exit, **not** at the end of a loop iteration. Always call `http_req_free(req)` explicitly at the end of a manual `http_accept` loop.
 
 ### Multi-Threaded `pthread` Worker Pool
-For production concurrency, use `http_serve` (or `http_serve_n` for bounded runs / tests) with a `fn(http_req) -> void` handler (see [sqlite_api.vrote](../examples/sqlite_api.vrote)):
+For production concurrency, use `http_serve` (or `http_serve_n` for bounded runs / tests) with a `fn(http_req) -> void` handler (see [sqlite_api.vr](../examples/sqlite_api.vr)):
 
 ```vrote
 fn handle(req: http_req) -> void {
@@ -208,11 +208,11 @@ if ws_is_upgrade(req) {
 
 ## 9. Walkthrough: TaskFlow Full-Stack App
 
-[examples/fullstack_app/](../examples/fullstack_app/app.vrote) is a complete SSR + Auth + SQLite3 + JSON API app written 100% in vrote:
+[examples/fullstack_app/](../examples/fullstack_app/app.vr) is a complete SSR + Auth + SQLite3 + JSON API app written 100% in vrote:
 
 ```bash
 cd examples/fullstack_app
-../../vrote run app.vrote
+../../vrote run app.vr
 # Open http://127.0.0.1:8080
 ```
 

@@ -239,7 +239,7 @@ func TestREPLDocAndBench(t *testing.T) {
 	}
 
 	// vrote doc
-	docOut, err := exec.Command(bin, "doc", filepath.Join("examples", "language_demo.vrote")).CombinedOutput()
+	docOut, err := exec.Command(bin, "doc", filepath.Join("examples", "language_demo.vr")).CombinedOutput()
 	if err != nil {
 		t.Fatalf("doc failed: %s (%v)", string(docOut), err)
 	}
@@ -248,7 +248,7 @@ func TestREPLDocAndBench(t *testing.T) {
 	}
 
 	// vrote bench
-	benchOut, err := exec.Command(bin, "bench", filepath.Join("examples", "fib.vrote"), "-n", "2").CombinedOutput()
+	benchOut, err := exec.Command(bin, "bench", filepath.Join("examples", "fib.vr"), "-n", "2").CombinedOutput()
 	if err != nil {
 		t.Fatalf("bench failed: %s (%v)", string(benchOut), err)
 	}

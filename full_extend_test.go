@@ -332,13 +332,13 @@ func TestCLISubcommands(t *testing.T) {
 	}
 
 	// vrote check
-	cOut, err := exec.Command(bin, "check", filepath.Join("examples", "sqlite_api.vrote")).CombinedOutput()
+	cOut, err := exec.Command(bin, "check", filepath.Join("examples", "sqlite_api.vr")).CombinedOutput()
 	if err != nil || !strings.Contains(string(cOut), "ok:") {
 		t.Fatalf("check failed: %q (%v)", string(cOut), err)
 	}
 
 	// vrote test
-	tOut, err := exec.Command(bin, "test", filepath.Join("examples", "tests.vrote")).CombinedOutput()
+	tOut, err := exec.Command(bin, "test", filepath.Join("examples", "tests.vr")).CombinedOutput()
 	if err != nil {
 		t.Fatalf("test failed: %s (%v)", string(tOut), err)
 	}
@@ -348,7 +348,7 @@ func TestCLISubcommands(t *testing.T) {
 
 	// vrote build -O3
 	outExe := filepath.Join(t.TempDir(), "fib_o3")
-	bOut, err := exec.Command(bin, "build", filepath.Join("examples", "fib.vrote"), "-o", outExe, "-O3").CombinedOutput()
+	bOut, err := exec.Command(bin, "build", filepath.Join("examples", "fib.vr"), "-o", outExe, "-O3").CombinedOutput()
 	if err != nil || !strings.Contains(string(bOut), "-O3") {
 		t.Fatalf("build -O3 failed: %q (%v)", string(bOut), err)
 	}

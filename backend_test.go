@@ -305,9 +305,9 @@ fn main() -> int {
 }
 
 func TestAPIServerCompiles(t *testing.T) {
-	ir, err := compileFile(filepath.Join("examples", "api_server.vrote"))
+	ir, err := compileFile(filepath.Join("examples", "api_server.vr"))
 	if err != nil {
-		t.Fatalf("compileFile api_server.vrote failed: %v", err)
+		t.Fatalf("compileFile api_server.vr failed: %v", err)
 	}
 	bin := filepath.Join(t.TempDir(), "api_server")
 	if err := buildBinary(ir, bin); err != nil {

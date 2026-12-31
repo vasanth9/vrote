@@ -1,6 +1,6 @@
 // Multi-threaded JSON REST API backed by SQLite3 (WAL mode) + structured logging + CORS
 // Run:
-//   ./vrote run examples/sqlite_api.vrote
+//   ./vrote run examples/sqlite_api.vr
 //   curl http://127.0.0.1:8080/health
 //   curl -X POST http://127.0.0.1:8080/users -d '{"name":"Ada","role":"admin"}'
 //   curl http://127.0.0.1:8080/users

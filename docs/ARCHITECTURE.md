@@ -7,7 +7,7 @@
 ## 1. Compilation Pipeline
 
 ```
-source.vrote [+ imports]
+source.vr [+ imports]
    │
    ▼
 lexer/lexer.go          Token stream (line/col tracked)

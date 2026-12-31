@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" width="760" height="200" role="img" aria-label="vrote (.vr) programming language with mascot">
+  <defs>
+    <linearGradient id="l-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1321"/>
+      <stop offset="60%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#171530"/>
+    </linearGradient>
+    <radialGradient id="l-glow" cx="15%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#8B5CF6" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="l-main" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="52%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="l-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="l-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.5"/>
+      <stop offset="50%" stop-color="#1E293B" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Banner container -->
+  <rect x="2" y="2" width="756" height="196" rx="30" fill="url(#l-bg)" stroke="url(#l-border)" stroke-width="2"/>
+  <rect x="2" y="2" width="756" height="196" rx="30" fill="url(#l-glow)"/>
+
+  <!-- Subtle sparkles -->
+  <path d="M 656 44 L 659 51 L 666 54 L 659 57 L 656 64 L 653 57 L 646 54 L 653 51 Z" fill="#67E8F9" opacity="0.75"/>
+  <circle cx="696" cy="148" r="3.5" fill="#A78BFA" opacity="0.65"/>
+
+  <!-- Embedded Mascot peeking beside the `vrote` name -->
+  <g transform="translate(22, 16) scale(0.328)">
+    <!-- Tail curling right (anchored seamlessly behind body) -->
+    <path d="M 296 382 C 384 378 440 308 408 242 C 400 226 382 222 368 232 C 384 260 368 308 294 336 Z" fill="url(#l-main)"/>
+    <path d="M 408 242 C 400 226 382 222 368 232 C 378 248 380 264 376 280 C 398 274 414 256 408 242 Z" fill="#F8FAFC"/>
+    <!-- Body & V chest -->
+    <path d="M 164 422 C 168 352 204 322 256 322 C 308 322 344 352 348 422 Z" fill="url(#l-main)"/>
+    <path d="M 218 334 L 256 392 L 294 334 Z" fill="#F8FAFC"/>
+    <!-- V-ears -->
+    <path d="M 136 226 L 116 96 L 222 162 Z" fill="url(#l-main)"/>
+    <path d="M 150 206 L 136 126 L 200 166 Z" fill="#0F172A"/>
+    <path d="M 156 196 L 146 144 L 188 170 Z" fill="#67E8F9" opacity="0.45"/>
+    <path d="M 376 226 L 396 96 L 290 162 Z" fill="url(#l-main)"/>
+    <path d="M 362 206 L 376 126 L 312 166 Z" fill="#0F172A"/>
+    <path d="M 356 196 L 366 144 L 324 170 Z" fill="#A78BFA" opacity="0.5"/>
+    <!-- Head -->
+    <path d="M 256 146 C 324 146 376 184 388 238 C 394 268 378 292 348 310 L 282 348 C 266 358 246 358 230 348 L 164 310 C 134 292 118 268 124 238 C 136 184 188 146 256 146 Z" fill="url(#l-main)"/>
+    <path d="M 218 164 L 256 218 L 294 164 L 274 164 L 256 190 L 238 164 Z" fill="url(#l-accent)" opacity="0.88"/>
+    <!-- Cheek ruffs & snout -->
+    <path d="M 124 244 C 154 240 198 258 232 288 C 242 296 248 312 248 334 L 230 348 L 164 310 C 134 292 118 268 124 244 Z" fill="#F8FAFC"/>
+    <path d="M 388 244 C 358 240 314 258 280 288 C 270 296 264 312 264 334 L 282 348 L 348 310 C 378 292 394 268 388 244 Z" fill="#F8FAFC"/>
+    <path d="M 226 276 C 244 268 268 268 286 276 L 282 348 C 266 358 246 358 230 348 Z" fill="#F8FAFC"/>
+    <!-- Cyber visor -->
+    <rect x="150" y="216" width="212" height="58" rx="29" fill="#0B1120" stroke="#38BDF8" stroke-width="5" stroke-opacity="0.8"/>
+    <!-- Glowing eyes -->
+    <ellipse cx="206" cy="245" rx="18" ry="20" fill="#22D3EE"/>
+    <ellipse cx="200" cy="238" rx="6.5" ry="7" fill="#FFFFFF"/>
+    <ellipse cx="306" cy="245" rx="18" ry="20" fill="#22D3EE"/>
+    <ellipse cx="300" cy="238" rx="6.5" ry="7" fill="#FFFFFF"/>
+    <!-- Nose & smile -->
+    <path d="M 244 294 C 250 288 262 288 268 294 L 256 308 Z" fill="#0F172A"/>
+    <path d="M 238 318 Q 247 328 256 318 Q 265 328 274 318" fill="none" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/>
+    <!-- Paws resting on subtle ground glow -->
+    <ellipse cx="168" cy="422" rx="28" ry="16" fill="#F8FAFC" stroke="#0F172A" stroke-width="4"/>
+    <ellipse cx="344" cy="422" rx="28" ry="16" fill="#F8FAFC" stroke="#0F172A" stroke-width="4"/>
+  </g>
+
+  <!-- Subtle tiny fox-ear crown seated directly on the 'v' of `vrote` -->
+  <path d="M 209 77 L 211 55 L 226 73 Z" fill="#22D3EE"/>
+  <path d="M 239 73 L 254 55 L 256 77 Z" fill="#8B5CF6"/>
+
+  <!-- Wordmark: vrote -->
+  <text x="206" y="122"
+        font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif"
+        font-size="90"
+        font-weight="800"
+        letter-spacing="-3"
+        fill="#F8FAFC">vrote</text>
+
+  <!-- .vr pill badge integrated right after the name -->
+  <rect x="454" y="68" width="90" height="48" rx="14" fill="#0F172A" stroke="url(#l-main)" stroke-width="2.5"/>
+  <text x="499" y="101"
+        text-anchor="middle"
+        font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+        font-size="27"
+        font-weight="700"
+        fill="#67E8F9">.vr</text>
+
+  <!-- Tagline -->
+  <text x="209" y="156"
+        font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif"
+        font-size="18.5"
+        font-weight="500"
+        letter-spacing="0.4"
+        fill="#94A3B8">LLVM IR native language · CP · Full-stack</text>
+
+  <!-- Speed accent bars -->
+  <g opacity="0.82">
+    <rect x="634" y="78" width="76" height="6" rx="3" fill="#22D3EE"/>
+    <rect x="654" y="99" width="56" height="6" rx="3" fill="#3B82F6"/>
+    <rect x="674" y="120" width="36" height="6" rx="3" fill="#8B5CF6"/>
+  </g>
+</svg>

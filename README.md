@@ -1,9 +1,13 @@
-# vrote
+<p align="center">
+  <img src="assets/vrote-logo.svg" alt="vrote (.vr) programming language" width="760" />
+</p>
 
-**vrote** (`0.9.0`) is a statically typed, compiled programming language written in Go targeting **LLVM IR** and native machine code (via `clang -O0..-O3/-Os`). It ships with **SHA-256 cached pure-C runtimes**, a **competitive programming library**, and a **full-stack production backend runtime** — **480 built-in functions** (473 runtime + 7 compiler intrinsics).
+# vrote (`.vr`)
+
+**vrote** (`0.9.0`, source extension `.vr`) is a statically typed, compiled programming language written in Go targeting **LLVM IR** and native machine code (via `clang -O0..-O3/-Os`). It ships with **SHA-256 cached pure-C runtimes**, a **competitive programming library**, and a **full-stack production backend runtime** — **480 built-in functions** (473 runtime + 7 compiler intrinsics).
 
 ```
-source.vrote [+ imports] -> Lexer -> Parser -> Type Checker -> opt/fold -> LLVM IR (.ll) -> clang -O2/-O3 -> native binary
+source.vr [+ imports] -> Lexer -> Parser -> Type Checker -> opt/fold -> LLVM IR (.ll) -> clang -O2/-O3 -> native binary
 ```
 
 ## Quick Start
@@ -14,13 +18,13 @@ cd vrote
 go build -o vrote .
 
 ./vrote version                                     # compiler version
-./vrote check examples/sqlite_api.vrote             # fast type-check only
-./vrote emit examples/hello.vrote                   # print generated LLVM IR
-./vrote test examples/tests.vrote                   # run all test "..." blocks
-./vrote build examples/fib.vrote -o fib -O3         # compile native executable
-./vrote run examples/sqlite_api.vrote [args...]     # compile and run immediately
-./vrote bench examples/fib.vrote -n 5               # benchmark with -O3 (min/avg/max ms)
-./vrote doc examples/language_demo.vrote            # generate Markdown API docs
+./vrote check examples/sqlite_api.vr             # fast type-check only
+./vrote emit examples/hello.vr                   # print generated LLVM IR
+./vrote test examples/tests.vr                   # run all test "..." blocks
+./vrote build examples/fib.vr -o fib -O3         # compile native executable
+./vrote run examples/sqlite_api.vr [args...]     # compile and run immediately
+./vrote bench examples/fib.vr -n 5               # benchmark with -O3 (min/avg/max ms)
+./vrote doc examples/language_demo.vr            # generate Markdown API docs
 ./vrote repl                                        # interactive native REPL
 ```
 
@@ -45,13 +49,22 @@ go build -o vrote .
 
 ## Examples
 
-- [hello.vrote](examples/hello.vrote) — hello world
-- [fib.vrote](examples/fib.vrote) — recursive Fibonacci
-- [fizzbuzz.vrote](examples/fizzbuzz.vrote) — FizzBuzz
-- [cp_demo.vrote](examples/cp_demo.vrote) — competitive programming showcase
-- [features.vrote](examples/features.vrote) — structs, floats, bitwise, range loops
-- [language_demo.vrote](examples/language_demo.vrote) — imports ([math_lib.vrote](examples/math_lib.vrote)), `const`, `impl` chaining, `enum`/`match`, arrays, `for-in`
-- [tests.vrote](examples/tests.vrote) — built-in `vrote test` blocks
-- [api_server.vrote](examples/api_server.vrote) — JSON REST KV API
-- [sqlite_api.vrote](examples/sqlite_api.vrote) — multi-threaded SQLite3 REST API with CORS & JSONL logs
-- [fullstack_app/](examples/fullstack_app/app.vrote) — **TaskFlow**: complete full-stack SSR + Auth + SQLite3 + JSON API app written 100% in vrote
+- [hello.vr](examples/hello.vr) — hello world
+- [fib.vr](examples/fib.vr) — recursive Fibonacci
+- [fizzbuzz.vr](examples/fizzbuzz.vr) — FizzBuzz
+- [cp_demo.vr](examples/cp_demo.vr) — competitive programming showcase
+- [features.vr](examples/features.vr) — structs, floats, bitwise, range loops
+- [language_demo.vr](examples/language_demo.vr) — imports ([math_lib.vr](examples/math_lib.vr)), `const`, `impl` chaining, `enum`/`match`, arrays, `for-in`
+- [tests.vr](examples/tests.vr) — built-in `vrote test` blocks
+- [api_server.vr](examples/api_server.vr) — JSON REST KV API
+- [sqlite_api.vr](examples/sqlite_api.vr) — multi-threaded SQLite3 REST API with CORS & JSONL logs
+- [fullstack_app/](examples/fullstack_app/app.vr) — **TaskFlow**: complete full-stack SSR + Auth + SQLite3 + JSON API app written 100% in vrote
+
+## Brand Assets
+
+| Asset | Purpose |
+| :--- | :--- |
+| [vrote-logo.svg](assets/vrote-logo.svg) | Primary horizontal logo banner (cyber-fox mascot + `vrote` wordmark with fox ears + `.vr` badge) |
+| [vrote-mascot.svg](assets/vrote-mascot.svg) | Standalone 512×512 cyber-fox mascot peeking over `.vr` |
+| [vrote-symbol.svg](assets/vrote-symbol.svg) | Square `.VR` monogram app icon / language symbol |
+| [vrote-mono.svg](assets/vrote-mono.svg) | Single-color `currentColor` glyph for light/dark themes, docs, and stickers |

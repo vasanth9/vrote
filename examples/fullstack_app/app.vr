@@ -1,6 +1,6 @@
 // TaskFlow — Full-Stack Web App written 100% in vrote
 // Run from examples/fullstack_app:
-//   ../../vrote run app.vrote
+//   ../../vrote run app.vr
 // Open http://127.0.0.1:8080
 
 const SESSION_TTL_MS = 86400000;

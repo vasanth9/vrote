@@ -219,7 +219,7 @@ func TestTypeErrors(t *testing.T) {
 }
 
 func TestExamples(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("examples", "fizzbuzz.vrote"))
+	data, err := os.ReadFile(filepath.Join("examples", "fizzbuzz.vr"))
 	if err != nil {
 		t.Fatal(err)
 	}

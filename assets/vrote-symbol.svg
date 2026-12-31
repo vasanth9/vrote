@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="vrote (.vr) symbol">
+  <defs>
+    <linearGradient id="vr-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1321"/>
+      <stop offset="55%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#131B2E"/>
+    </linearGradient>
+    <linearGradient id="vr-grad-main" x1="12%" y1="10%" x2="88%" y2="90%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="52%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="vr-grad-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+    <radialGradient id="vr-glow" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#8B5CF6" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vr-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#334155" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.48"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded squircle container -->
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#vr-bg)"/>
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#vr-glow)"/>
+  <rect x="21.5" y="21.5" width="469" height="469" rx="106.5" fill="none" stroke="url(#vr-border)" stroke-width="3"/>
+
+  <!-- Precision corner ticks -->
+  <circle cx="88" cy="88" r="4" fill="#38BDF8" opacity="0.42"/>
+  <circle cx="424" cy="424" r="4" fill="#A78BFA" opacity="0.42"/>
+
+  <!-- Interlocking geometric .VR monogram (flush baseline at y=380, cap height at y=152) -->
+  <!-- Note: slope of V-right left edge from (234,316) to (304,152): dx/dy = -70/164 ≈ -0.4268 -->
+  <!--   y=152 -> x=304.0 | y=194 -> x=286.1 | y=232 -> x=269.9 | y=278 -> x=250.2 -->
+
+  <!-- Left V arm -->
+  <path d="M 102 152 L 166 152 L 234 316 L 202 380 Z"
+        fill="url(#vr-grad-main)"/>
+
+  <!-- Shared V-right / R-spine diagonal -->
+  <path d="M 202 380 L 234 316 L 304 152 L 368 152 L 266 380 Z"
+        fill="url(#vr-grad-accent)"/>
+
+  <!-- R upper bowl + crossbar + leg (flush on diagonal & level at y=380) -->
+  <path d="M 304 152 L 376 152 C 416 152 438 176 438 214 C 438 246 420 268 388 274 L 444 380 L 380 380 L 330 278 L 284 278 L 306 232 L 360 232 C 374 232 382 224 382 212 C 382 200 374 194 360 194 L 286 194 Z"
+        fill="url(#vr-grad-main)"/>
+
+  <!-- Leading dot of `.vr` aligned precisely to y=380 baseline -->
+  <circle cx="116" cy="356" r="24" fill="#22D3EE"/>
+</svg>
